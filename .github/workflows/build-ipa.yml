@@ -1,0 +1,36 @@
+name: Build imSignet IPA
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/build-ipa.yml'
+
+jobs:
+  build:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Собрать imSignet для iPhone
+        run: |
+          xcodebuild \
+            -project imSignet.xcodeproj \
+            -scheme imSignet \
+            -configuration Release \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            build
+
+      - name: Упаковать IPA
+        run: |
+          mkdir -p Payload
+          ditto build/Build/Products/Release-iphoneos/imSignet.app Payload/imSignet.app
+          zip -qry imSignet-unsigned.ipa Payload
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: imSignet-IPA
+          path: imSignet-unsigned.ipa
+          if-no-files-found: error
